@@ -350,7 +350,7 @@ function createExamUI({ rows, labels, escapeHTML: e, toast }) {
       <div class="exam-select"><label for="examSet">Chọn đề thi</label><select id="examSet">${examSets.map(set => `<option value="${set.number}">Đề ${set.number}${set.number === 16 ? ' · 21 câu ôn lại' : ''}</option>`).join('')}</select><button class="button exam-primary" data-exam-action="start">Bắt đầu thi thử →</button></div>
       <p class="exam-small">Thời gian bắt đầu ngay khi bấm; bạn có thể tạm dừng và tiếp tục trên cùng trình duyệt. Hết giờ sẽ tự nộp bài.</p>
     </div>
-    <details class="exam-method" open><summary>Cách trộn đề và chấm điểm</summary>
+    <details class="exam-method"><summary>Cách trộn đề và chấm điểm</summary>
       <p>Có 16 đề cố định, mỗi đề 65 câu. Đề 1–15 không lặp câu; đề 16 gồm 44 câu còn lại và 21 câu từ các đề trước. Mỗi đề chỉ có một bản cố định, dùng cùng bộ câu trên các thiết bị. Bài đang làm và kết quả chỉ lưu cho bài gần nhất trên trình duyệt này.</p>
       <p>Phân bổ chủ đề tham khảo của một đề theo tỷ lệ toàn bộ ngân hàng:</p>
       <div class="exam-topics">${topicPlan()}</div>
