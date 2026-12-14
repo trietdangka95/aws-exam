@@ -1,0 +1,125 @@
+{
+  "361": {
+    "A": "RDS có thể lưu dữ liệu giao dịch nhưng không tự bảo đảm truy vấn dưới một mili giây; script xuất dữ liệu còn tạo công việc vận hành riêng.",
+    "B": "S3 và Athena phù hợp lưu trữ/phân tích nhưng không cung cấp truy cập dữ liệu ứng dụng dưới một mili giây. Object đã Deep Archive phải restore trước khi Athena đọc được.",
+    "C": "DynamoDB lưu dữ liệu ứng dụng, còn DAX cache các truy cập đọc tương thích để cache hit có độ trễ dưới mili giây. DynamoDB table export đưa snapshot hoặc dữ liệu đủ điều kiện sang S3 để Athena truy vấn theo nhu cầu mà không duy trì cluster phân tích. Cần bật PITR cho table export phù hợp, khai báo schema/định dạng cho Athena và hiểu export không tự tạo đầy đủ lịch sử nếu không lên lịch lưu các mốc cần thiết. Cache miss và mọi workload không mặc nhiên đạt cùng độ trễ.",
+    "D": "Luồng Kinesis/Firehose có thể lưu thay đổi vào S3 nhưng phương án thiếu DAX hoặc cache tương đương cho yêu cầu đọc dưới mili giây và thêm nhiều thành phần hơn export theo nhu cầu."
+  },
+  "362": {
+    "A": "DynamoDB partition key giúp định vị item nhưng chỉ đặt payment ID không tạo cơ chế giao và xử lý chuỗi message đúng thứ tự; còn cần sort key và logic ứng dụng riêng.",
+    "B": "Các record cùng payment ID dùng cùng partition key được đưa tới cùng shard Kinesis, tạo phạm vi có thứ tự cho một thanh toán. Producer phải giữ trình tự gửi, dùng cơ chế sequencing phù hợp và consumer xử lý tuần tự theo yêu cầu; retry và nhiều producer không được tự ý đổi thứ tự nghiệp vụ. Đây là lựa chọn streaming phù hợp trong các phương án, không bảo đảm thứ tự toàn bộ các payment ID khác nhau.",
+    "C": "Memcached là cache có thể bị evict và không cung cấp hàng đợi message bền vững, có thứ tự theo payment ID.",
+    "D": "Đặt message attribute không làm SQS standard có bảo đảm FIFO; thuộc tính chỉ là metadata trừ khi ứng dụng tự diễn giải.",
+    "E": "SQS FIFO với MessageGroupId bằng payment ID duy trì thứ tự xử lý trong từng nhóm, trong khi các payment khác nhau có thể chạy song song. Consumer cần tuân thủ visibility timeout, xóa message sau thành công và thiết kế idempotent để retry không tạo tác động thanh toán lặp. FIFO không buộc tất cả payment ID vào một thứ tự chung."
+  },
+  "363": {
+    "A": "EventBridge event bus định tuyến sự kiện đến nhiều đích nhưng không bảo đảm thứ tự giao sự kiện như FIFO.",
+    "B": "SNS FIFO cung cấp fan-out tới nhiều subscription và giữ thứ tự trong từng MessageGroupId khi dùng chuỗi xử lý FIFO thích hợp. Mỗi leaderboard, matchmaking và authentication service nên có SQS FIFO queue riêng để nhận bản sự kiện và xử lý độc lập. Cần giữ cùng message group cho các sự kiện cần có thứ tự; song song ở đây là giữa các consumer/nhóm, không phải xử lý đồng thời tùy ý các sự kiện có quan hệ thứ tự.",
+    "C": "SNS standard fan-out tốt nhưng có thể giao trùng hoặc lệch thứ tự, nên không đáp ứng điều kiện bảo đảm thứ tự.",
+    "D": "Một SQS FIFO queue đưa mỗi message cho một consumer xử lý, không tự gửi một bản tới cả ba dịch vụ. Muốn fan-out cần SNS FIFO hoặc cơ chế phát nhiều queue riêng."
+  },
+  "364": {
+    "A": "Chỉ mã hóa SQS at rest chưa bảo vệ SNS và chưa buộc kết nối TLS. Nếu mặc định là AWS managed key thì khách hàng cũng không thể sửa key policy tùy ý như mô tả.",
+    "B": "SNS SSE-KMS với customer managed key cho phép bảo vệ dữ liệu lưu trữ và quản lý quyền dùng khóa bằng key policy. Cần đồng thời hạn chế quyền publish/subscribe và quyền dịch vụ gửi từ SNS tới SQS, không chỉ giữ khóa. Kết hợp D bảo vệ queue và yêu cầu TLS tại queue; riêng B chưa buộc TLS trên mọi lời gọi SNS, nên ứng dụng cũng phải dùng HTTPS và có thể bổ sung topic policy từ chối insecure transport để thực thi yêu cầu toàn tuyến.",
+    "C": "Mã hóa SNS, hạn chế key policy và buộc TLS ở topic là hướng phù hợp. Nếu default key policy ở đây là policy mặc định của customer managed key, C kết hợp D thể hiện bảo vệ cả at rest và transit rõ hơn cặp B+D của PDF. Nếu dùng AWS managed key thì không tự sửa key policy được. Đề không xác định loại khóa ở C nên không đủ cơ sở bác C tuyệt đối hoặc coi BD là tổ hợp duy nhất.",
+    "D": "SQS SSE-KMS dùng customer managed key để kiểm soát mã hóa at rest; key policy quy định principal/dịch vụ nào được dùng khóa. Queue policy có thể từ chối request không dùng secure transport, còn IAM/queue permissions giới hạn send/receive cho người và dịch vụ cần thiết. Kết hợp B bảo vệ cả SNS lẫn SQS; vẫn phải cấu hình quyền tối thiểu và TLS ở phía SNS để đáp ứng yêu cầu xuyên suốt.",
+    "E": "IAM policy có vai trò cấp quyền KMS nhưng không thay thế key policy của customer managed key. Nếu key policy không cho phép hoặc không ủy quyền phù hợp, IAM allow riêng không đủ; D mô tả rõ chính sách khóa hơn."
+  },
+  "365": {
+    "A": "Read replica nhận cả thay đổi sai từ primary; nó không phải bản lịch sử tùy thời điểm để quay về trước thao tác sửa nhầm.",
+    "B": "Manual snapshot chỉ cho mốc snapshot đã tạo, không cho chọn tùy ý thời điểm năm phút trước mỗi thay đổi suốt 30 ngày.",
+    "C": "RDS automated backups kết hợp snapshot và transaction logs cho phép point-in-time recovery trong retention window. Đặt retention ít nhất 30 ngày trong giới hạn engine/dịch vụ hỗ trợ, rồi restore tới thời điểm trước thao tác gây lỗi. Quá trình tạo DB instance mới thay vì hoàn tác trực tiếp instance đang chạy; cần kiểm tra thời điểm phục hồi khả dụng, dữ liệu và chuyển kết nối ứng dụng. Latest restorable time có thể chậm vài phút so với hiện tại.",
+    "D": "Multi-AZ tăng tính khả dụng khi lỗi hạ tầng; thay đổi dữ liệu sai cũng được đồng bộ, nên failover không phục hồi dữ liệu cũ."
+  },
+  "366": {
+    "A": "Caching và throttling tối ưu tải hoặc giới hạn tốc độ, không xác nhận người dùng đã trả tiền để có quyền premium.",
+    "B": "WAF kiểm tra request theo rule nhưng không tự truy vấn trạng thái subscription của từng Cognito user; đây không phải cơ chế phân quyền nghiệp vụ đầy đủ.",
+    "C": "Fine-grained DynamoDB IAM có thể giới hạn dữ liệu cho principal phù hợp, nhưng Lambda đang là bên truy cập DB; phương án thiếu cách truyền/kiểm tra entitlement của Cognito user trong API.",
+    "D": "PDF chọn usage plan và API key, nhưng API key chủ yếu đo usage, quota và throttling; AWS không khuyến nghị dùng nó để authentication hoặc authorization. Người dùng đã có Cognito identity cần được kiểm tra subscription bằng authorizer, claim đáng tin cậy hoặc logic Lambda trước khi trả nội dung premium. Không có lựa chọn nào mô tả trọn vẹn cơ chế phân quyền an toàn; D có thể bổ sung quản lý mức sử dụng nhưng không thay việc kiểm tra entitlement."
+  },
+  "367": {
+    "A": "NLB hỗ trợ UDP và có thể định tuyến tới IP target on-premises hợp lệ qua kết nối mạng thích hợp. Global Accelerator dùng NLB ở các Region làm endpoint, đưa lưu lượng vào mạng AWS và chuyển tới endpoint khỏe theo cấu hình; ứng dụng vẫn chạy tại các data center như yêu cầu compliance. Phải thiết kế kết nối VPC–on-prem, định tuyến, health checks và khả năng failover của ứng dụng; không thể đăng ký IP công khai bất kỳ làm IP target NLB.",
+    "B": "ALB xử lý HTTP/HTTPS tầng ứng dụng, không cân bằng trực tiếp lưu lượng UDP của ứng dụng này.",
+    "C": "CloudFront phân phối nội dung qua các giao thức được hỗ trợ như HTTP/HTTPS, không làm proxy cho ứng dụng UDP tổng quát dù origin là NLB.",
+    "D": "Cả ALB lẫn CloudFront trong phương án không giải quyết UDP, nên không đáp ứng giao thức bắt buộc."
+  },
+  "368": {
+    "A": "IAM account password policy đặt yêu cầu độ dài, loại ký tự, tái sử dụng và hết hạn mật khẩu cho IAM users trong account. Cấu hình một lần giúp các user tuân thủ quy tắc chung thay vì tự tạo cơ chế riêng theo sự kiện. Chính sách này không quản lý access keys, mật khẩu root hoặc danh tính federated do IdP khác quản lý; cần hiểu phạm vi trước khi áp cho mọi loại người dùng.",
+    "B": "IAM không có password policy độc lập theo từng user như phương án nêu; yêu cầu complexity được đặt ở cấp account.",
+    "C": "Phần mềm bên ngoài không cần thiết khi IAM đã có account password policy phù hợp.",
+    "D": "Tự tạo rule chạy khi tạo user thêm logic vận hành và không thay thế việc kiểm tra mật khẩu tại mỗi lần đổi bằng chính sách IAM."
+  },
+  "369": {
+    "A": "AWS Batch xếp lịch các job trong môi trường compute được quản lý theo cấu hình, mở rộng capacity cho workload batch thay vì dồn tất cả vào một EC2. EventBridge kích hoạt job theo lịch; mỗi task có thể đóng gói runtime/ngôn ngữ riêng trong container. Job chạy một giờ phù hợp hơn Lambda thông thường; cần chọn compute environment, resources, retry và quyền truy cập dữ liệu phù hợp với từng job.",
+    "B": "App Runner tập trung chạy dịch vụ web từ source/container, không phải dịch vụ batch job chạy một giờ theo lịch như yêu cầu.",
+    "C": "Một invocation Lambda thông thường có giới hạn thời gian thấp hơn một giờ; sao chép trực tiếp task một giờ không đáp ứng mà chưa tái cấu trúc.",
+    "D": "ASG tăng bản sao máy nhưng không tự điều phối các task khác nhau để tránh chạy trùng hoặc phân phối tải; còn phải vận hành host và scheduler."
+  },
+  "370": {
+    "A": "NAT instance ở public subnet có thể làm outbound NAT nhưng phải quản lý EC2, vá lỗi, capacity và HA, không ít bảo trì bằng NAT gateway.",
+    "B": "NAT instance trong private subnet không có đường Internet trực tiếp chỉ nhờ đổi route từ các subnet khác; phương án còn đòi quản lý máy chủ.",
+    "C": "Public NAT gateway ở public subnet có Elastic IP và tuyến tới Internet Gateway cho phép EC2 private chủ động gọi license server mà không gán public IP cho từng instance. Private route table đưa lưu lượng Internet tới NAT gateway; đây là dịch vụ quản lý nên giảm bảo trì host. Với nhiều AZ nên cân nhắc NAT theo từng AZ để giảm phụ thuộc và truyền liên AZ, cùng phương án xử lý chi phí.",
+    "D": "NAT gateway trong private subnet không tự truy cập Internet nếu không có đường public/IGW phù hợp; private NAT gateway phục vụ kết nối mạng riêng, không thay public NAT cho Internet outbound."
+  },
+  "371": {
+    "A": "Một plugin Kubernetes tự mã hóa dữ liệu tăng vận hành và không tự bảo đảm mọi volume EBS của managed nodes được mã hóa với đúng KMS key.",
+    "B": "Không thể bật mã hóa tại chỗ cho EBS volume chưa mã hóa đã tạo; thông thường cần snapshot/copy mã hóa và tạo volume mới.",
+    "C": "Bật EBS encryption by default trong đúng account/Region và chọn customer managed key khiến volume mới dùng cơ chế mặc định khi không ghi đè cấu hình khác. Cách này ít thao tác hơn tìm từng volume sau khi node được tạo. Phải kiểm tra launch template và volume provisioning để không dùng khóa khác; dữ liệu cũ không tự mã hóa lại chỉ nhờ đổi mặc định.",
+    "D": "Quyền KMS phải cho đúng thành phần tạo và dùng volume. Với managed node group, cần key policy/grant phù hợp cho EC2 Auto Scaling service-linked role và các role liên quan; gắn role cho EKS cluster đơn thuần chưa đủ chứng minh volume khởi tạo được. D thể hiện ý định cấp quyền của nguồn nhưng cần sửa chi tiết IAM/key policy trước khi triển khai.",
+    "E": "KMS key material không được lưu như Kubernetes Secret để EBS dùng trực tiếp; EBS tích hợp KMS qua quyền sử dụng key và cơ chế mã hóa của dịch vụ."
+  },
+  "372": {
+    "A": "Giữ ảnh độ phân giải cao trong Oracle làm tăng dung lượng, I/O và chi phí database, dù Multi-AZ hỗ trợ khả dụng.",
+    "B": "S3 chứa image object lớn; DynamoDB chỉ giữ geographic code và S3 URL nhỏ. Nếu mỗi code chỉ cần một bản ghi và truy cập theo khóa như đề mô tả, mô hình này mở rộng linh hoạt, giảm phụ thuộc Oracle và có thể hợp tiêu chí chi phí hơn D. Cần xử lý cập nhật nhất quán giữa metadata và object; đề không nêu quan hệ, SQL hay tính năng Oracle buộc phải giữ RDS.",
+    "C": "Ảnh độ phân giải cao có thể vượt giới hạn item DynamoDB; DAX là cache đọc, không giải quyết việc lưu ảnh lớn hoặc đợt cập nhật nhiều.",
+    "D": "PDF chọn D: đưa ảnh sang S3 và giữ metadata trong RDS Oracle Multi-AZ giúp giảm I/O lưu ảnh, giữ tương thích Oracle và failover AZ. Tuy nhiên đề hỏi chi phí tối ưu và chỉ mô tả lookup theo code, không nêu ràng buộc phải giữ Oracle. Vì vậy chưa đủ căn cứ loại B; không nên học D là lựa chọn duy nhất nếu không bổ sung yêu cầu SQL/tương thích hoặc so sánh chi phí thực tế."
+  },
+  "373": {
+    "A": "Intelligent-Tiering phù hợp mẫu truy cập không đoán trước, nhưng ở đây chu kỳ nóng 30 ngày rồi đọc theo quý đã rõ. Với số lượng object rất lớn cần tính cả phí theo dõi và kích thước object.",
+    "B": "Các tầng archive của Intelligent-Tiering không đồng nghĩa cấu hình tự chuyển object sang storage class Glacier Deep Archive tùy ý; cần phân biệt optional Archive Access tiers với Lifecycle.",
+    "C": "Standard-IA áp dụng ngay từ đầu sẽ có phí retrieval cho việc đọc huấn luyện mỗi sáng trong 30 ngày nóng, nên có thể tốn hơn giữ Standard trong giai đoạn đó.",
+    "D": "Giữ Standard trong 30 ngày đọc liên tục; sau đó Standard-IA vẫn cho truy xuất ngay khi phân tích theo quý; sau một năm dùng Deep Archive cho mục đích lưu lâu dài. Lifecycle thực hiện chuyển lớp theo tuổi để giảm thao tác. Tuy vậy số lượng object hàng nghìn tỷ làm phí request, retrieval, kích thước tối thiểu và điều kiện transition rất quan trọng; cần gộp object hoặc mô hình hóa chi phí thực tế, không kết luận chỉ từ giá mỗi GB."
+  },
+  "374": {
+    "A": "VPN qua Internet có độ trễ và thông lượng biến động; ba kết nối riêng cũng không tự tạo mô hình trung tâm cho giao tiếp giữa các VPC.",
+    "B": "Appliance VPN mỗi VPC thêm máy chủ, bản quyền, vá lỗi và vận hành; vẫn dùng đường truyền VPN không ổn định như kết nối chuyên dụng.",
+    "C": "Ba Direct Connect riêng tạo nhiều đường và chi phí khi một kết nối đủ capacity kết hợp hub có thể phục vụ ba VPC. Direct Connect gateway cũng không phải tài nguyên chỉ nằm trong một Region như diễn đạt.",
+    "D": "Transit Gateway kết nối tập trung ba VPC và định tuyến giữa chúng; Direct Connect qua transit VIF và Direct Connect gateway có thể đưa lưu lượng on-prem tới Transit Gateway. Một đường đủ băng thông giảm chi phí kết nối riêng và cho latency ổn định hơn Internet. Đây là lựa chọn tối ưu theo số thành phần trong đề; nếu yêu cầu chống lỗi đường truyền, phải thêm DX/kết nối dự phòng, vì một đường không tạo HA toàn tuyến."
+  },
+  "375": {
+    "A": "Step Functions biểu diễn quy trình thành state machine, điều phối Lambda và các dịch vụ bằng integrations, giữ trạng thái và cấu hình retry/catch. Standard workflow với callback task token có thể đợi phê duyệt thủ công rồi tiếp tục; tác vụ ở EC2, container hoặc on-prem có thể tích hợp theo cơ chế được hỗ trợ. Cần quản lý token an toàn, timeout và quyền IAM; workflow vẫn cần phần thực thi hành động nghiệp vụ, nhưng tránh tự viết bộ điều phối phân tán.",
+    "B": "Glue chuyên chuẩn bị/ETL dữ liệu, không phù hợp làm bộ điều phối tổng quát cho xử lý đơn có phê duyệt người dùng.",
+    "C": "SQS đệm công việc nhưng tự nó không quản lý toàn bộ nhánh, trạng thái, retry và bước chờ phê duyệt của workflow.",
+    "D": "Lambda và EventBridge có thể ghép thành hệ thống sự kiện nhưng cần tự quản lý nhiều trạng thái, timeout và tương quan callback, tăng vận hành so với Step Functions."
+  },
+  "376": {
+    "A": "RDS Proxy giữ và tái sử dụng pool kết nối tới MySQL, giảm số kết nối backend được mở mới khi serverless tăng concurrency đột ngột. Ứng dụng đổi sang proxy endpoint và cấu hình authentication/quyền phù hợp. Proxy giúp xử lý connection storm, nhưng không tạo tài nguyên database vô hạn; transaction pinning, truy vấn lâu và giới hạn backend vẫn cần được theo dõi và điều chỉnh.",
+    "B": "Memcached có thể giảm truy vấn đọc lặp nhưng không trực tiếp quản lý pool kết nối hoặc bảo đảm xử lý mọi loại request gây connection rejection.",
+    "C": "Instance lớn hơn có thể tăng capacity nhưng đề nêu biến động kết nối; tăng I/O đơn thuần không xử lý trực tiếp cách tạo kết nối và có thể tăng chi phí.",
+    "D": "Multi-AZ DB instance standby phục vụ failover, không để ứng dụng tùy ý chia kết nối giữa primary và standby nhằm mở rộng pool."
+  },
+  "377": {
+    "A": "Polling theo lịch có thể bỏ lỡ instance tồn tại ngắn hoặc báo chậm, không giữ instance lại để kịp gửi dữ liệu trước termination.",
+    "B": "Lifecycle hooks đưa instance vào trạng thái chờ ở bước launch hoặc terminate để automation thu thập và gửi báo cáo, rồi gọi complete-lifecycle-action. Có thể dùng EventBridge/Lambda/SSM điều phối script theo hook; hook không tự chạy script trong OS. Cần xử lý heartbeat, timeout và failure path để báo cáo tin cậy mà không giữ instance vô hạn.",
+    "C": "User data thường chạy lúc khởi tạo; nó không tự có callback trước khi instance bị Auto Scaling terminate.",
+    "D": "Một script OS không tự được ASG gọi khi start/terminate nếu chưa có lifecycle integration; shutdown đơn thuần cũng không bảo đảm gửi báo cáo trước mọi tình huống lỗi."
+  },
+  "378": {
+    "A": "Route 53 có thể trả endpoint nhưng không thay cân bằng luồng UDP trong ASG; Aurora là relational database khác mô hình NoSQL được yêu cầu.",
+    "B": "NLB hỗ trợ UDP và định tuyến tới game servers đang khỏe trong Auto Scaling group. DynamoDB on-demand tự quản lý throughput theo mô hình sử dụng để lưu scores/dữ liệu phi quan hệ, giảm việc dự đoán RCU/WCU thủ công. Vẫn cần partition key phân tán tốt, kiểm tra account/table quotas và mức tăng tải; on-demand không loại bỏ mọi khả năng throttling hoặc yêu cầu thiết kế session của game.",
+    "C": "NLB đáp ứng UDP nhưng Aurora Global Database là relational, thêm mô hình đa Region không được đề yêu cầu và không phải lựa chọn NoSQL tự mở rộng đơn giản.",
+    "D": "ALB không nhận UDP nên đã không đáp ứng giao thức; global tables cũng thêm phạm vi replication mà đề chưa cần."
+  },
+  "379": {
+    "A": "Cho frontend kết nối thẳng database làm lộ đường truy cập và bỏ qua business logic/API authorization; không phải cách an toàn để giảm cold start.",
+    "B": "Provisioned concurrency chuẩn bị sẵn execution environments và chạy initialization trước request, giảm độ trễ tải thư viện của Lambda cold start. Áp lên version/alias mà API sử dụng và chọn số concurrency phù hợp tải. Request vượt phần provisioned vẫn có thể dùng môi trường mới; DB/query latency vẫn tồn tại và cần đo riêng. Khác reserved concurrency, cơ chế này chủ động chuẩn bị runtime nhưng có chi phí khi cấp sẵn.",
+    "C": "Cache S3 cần thay đổi logic invalidation và truy cập; không trực tiếp làm nóng runtime Lambda đang tải nhiều thư viện.",
+    "D": "Tăng database chỉ có ích nếu database là bottleneck; đề nhấn mạnh thời gian initialization, nên không trực tiếp sửa nguyên nhân cold start."
+  },
+  "380": {
+    "A": "Elastic resize không phải cơ chế scale EC2 thông thường; RDS provisioned instance cũng không tùy ý scale compute về zero như mô tả.",
+    "B": "Marketplace có thể có sản phẩm phù hợp nhưng thêm lựa chọn nhà cung cấp, chi phí và tích hợp; EventBridge/Lambda đã thực hiện được tác vụ đơn giản này.",
+    "C": "EC2 điều khiển cron phải luôn được vận hành, vá và giám sát, làm tăng compute cost và bảo trì cho một nhiệm vụ theo lịch.",
+    "D": "EventBridge schedule gọi Lambda start/stop các EC2 và RDS instance được gắn tag hoặc định danh theo lịch làm việc. Không cần máy chủ scheduler riêng; IAM của Lambda giới hạn đúng tài nguyên và cần xử lý retry/idempotency. Stop không xóa phí EBS, database storage và backup; RDS có giới hạn thời gian dừng và các cấu hình không hỗ trợ stop, nên phải kiểm tra loại tài nguyên trước khi áp dụng."
+  }
+}

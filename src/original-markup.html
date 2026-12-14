@@ -1,0 +1,39 @@
+<a class="skip" href="#main">Đến nội dung</a>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="AWS SAA trang chủ"><span class="brand-icon" aria-hidden="true">ϟ</span><span>AWS <b>SAA</b><small>THE KEYWORD NOTEBOOK</small></span></a>
+  <div class="header-right"><span class="edition">SAA-C03 <span> / </span> 1.019 câu</span><button class="text-button" id="aboutBtn">Về bộ đề ↗</button></div>
+</header>
+<div class="app-shell">
+<aside class="sidebar" aria-label="Điều hướng ôn tập">
+  <p class="eyebrow">GÓC ÔN TẬP</p>
+  <nav id="navigation"><button data-view="exam" class="nav"><span>◷ &nbsp; Thi thử 65 câu</span><b>130′</b></button><button data-view="all" class="nav active"><span>▤ &nbsp; Ngân hàng câu</span><b id="totalNav">1.019</b></button><button data-view="review" class="nav"><span>☆ &nbsp; Cần ôn lại</span><b id="reviewNav">0</b></button><button data-view="known" class="nav"><span>✓ &nbsp; Đã nhớ</span><b id="knownNav">0</b></button><button data-view="flagged" class="nav"><span>⚑ &nbsp; Cần kiểm tra</span><b id="flaggedNav">—</b></button><button data-view="guide" class="nav guide-nav"><span>↗ &nbsp; Công thức nhớ</span></button></nav>
+  <div class="progress-box"><div class="progress-top"><span>Tiến độ của bạn</span><b id="progressPercent">0%</b></div><progress id="progress" value="0" max="1019" aria-label="Số câu đã nhớ"></progress><p><strong id="knownCount">0</strong> / 1.019 câu đã nhớ</p><small>Lưu trên trình duyệt này.</small></div>
+  <div class="sidebar-note"><span class="tiny-line"></span><p>Nhớ <strong>điều kiện chọn</strong>,<br>đừng chỉ nhớ chữ A, B, C.</p><small>Ít thời gian, ôn có trọng tâm.</small></div>
+</aside>
+<main id="main" tabindex="-1">
+  <section class="hero"><div><p class="eyebrow orange">YOUR SAA, SIMPLIFIED</p><h1>Nhìn keyword.<br>Nhớ cách chọn<span>.</span></h1><p class="hero-description">Bỏ phần dài. Giữ điều kiện quyết định.<br><strong>Keyword → Chọn gì → Vì sao.</strong></p></div><div class="hero-note"><span class="note-number">01 <span>/ 03</span></span><p>Đọc keyword<br><b>Đoán đáp án</b><br>Kiểm tra lý do</p><span class="note-arrow" aria-hidden="true">↗</span></div></section>
+  <section id="studyArea" aria-label="Câu hỏi ôn tập">
+    <div class="section-heading"><h2 id="viewTitle">Ngân hàng câu hỏi</h2><span class="count" id="resultCount" role="status" aria-live="polite">Đang tải dữ liệu…</span></div>
+    <div class="filters"><div class="search-box"><span aria-hidden="true">⌕</span><label class="sr-only" for="search">Tìm keyword, dịch vụ hoặc số câu</label><input id="search" type="search" placeholder="Tìm keyword, dịch vụ hoặc #số câu…" autocomplete="off"><kbd>/</kbd></div><div class="filter-field"><label for="category">Chủ đề</label><select id="category"><option value="">Tất cả chủ đề</option></select></div><div class="filter-field"><label for="service">Dịch vụ AWS</label><select id="service" aria-describedby="serviceHint"><option value="">Tất cả dịch vụ</option></select></div></div>
+    <p id="serviceHint" class="filter-hint">Lọc dịch vụ trong câu hỏi và đáp án nên chọn. Một câu có thể thuộc nhiều dịch vụ.</p>
+    <div class="study-tools"><div class="toggle-wrap"><input type="checkbox" id="recall"><label for="recall">Tự kiểm tra <span>· ẩn đáp án</span></label></div><button id="shuffle" class="text-button">⤨ &nbsp; Trộn câu</button></div>
+    <div id="flagNotice" class="notice" hidden>Các câu này có điểm chưa chắc chắn, lỗi nguồn hoặc thay đổi dịch vụ. Đọc ghi chú trước khi ghi nhớ.</div>
+    <div id="cards" class="cards"><div class="loading">Đang chuẩn bị sổ tay ôn tập…</div></div>
+    <div class="pagination"><button id="prev" class="button" disabled>← Trước</button><span id="pageLabel" aria-live="polite"></span><button id="next" class="button" disabled>Tiếp →</button></div>
+  </section>
+  <section id="guideArea" hidden><div class="section-heading"><h2>Công thức nhớ nhanh</h2><span class="count">Điều kiện trước · dịch vụ sau</span></div><p class="guide-intro">Dùng để định hướng. Luôn đọc thêm yêu cầu về chi phí, độ trễ, khả dụng và mức vận hành của từng câu.</p><div id="guideCards" class="guide-grid"></div></section>
+  <section id="examArea" aria-label="Thi thử AWS SAA" hidden>
+    <p id="examStorageNotice" class="notice" role="status" hidden></p>
+    <div id="examContent"><p class="loading">Đang tải bộ đề thi thử…</p></div>
+  </section>
+  <footer>Tóm lược từ bộ PDF của bạn · Giữ số câu gốc để đối chiếu.<br><span>Đáp án nguồn chưa được xác minh toàn bộ. Câu có vấn đề được gắn cờ riêng.</span></footer>
+</main>
+</div>
+<dialog id="about" aria-label="Về bộ câu hỏi AWS SAA"><button id="closeAbout" class="dialog-close" aria-label="Đóng">×</button><p class="eyebrow orange">VỀ SỔ TAY</p><h2>Học cách chọn, không học vẹt.</h2><p>Toàn bộ 1.019 câu được tóm lược bằng tiếng Việt từ PDF bạn cung cấp. Keyword và tên dịch vụ AWS được giữ để dễ nhận diện trong đề tiếng Anh.</p><p><strong>“Đáp án PDF”</strong> là đáp án trong tài liệu, không phải đáp án chính thức của AWS. Những điểm mâu thuẫn, thiếu hình hoặc đã thay đổi được ghi chú ở từng câu; các câu còn lại chưa được kiểm chứng độc lập toàn bộ.</p><p>Mở “Câu gốc & lựa chọn” để đối chiếu. Với câu nhiều đáp án, cần nhớ cả tổ hợp và điều kiện đi kèm.</p><p>Tiến độ lưu trong trình duyệt; không tự đồng bộ giữa các thiết bị.</p><a href="https://chatgpt.com/library?file_id=libfile_0cc0c2c45bd8819199c1a7244d2a97d0&account_id=personal" target="_blank" rel="noopener noreferrer">Mở PDF gốc ↗</a></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="examConfirm" aria-labelledby="examConfirmTitle" aria-describedby="examConfirmText">
+  <h2 id="examConfirmTitle"></h2>
+  <p id="examConfirmText"></p>
+  <div class="exam-dialog-actions"><button id="examConfirmCancel" class="button" autofocus>Tiếp tục làm bài</button><button id="examConfirmYes" class="button exam-primary">Nộp bài</button></div>
+</dialog>
+<noscript><p>Vui lòng bật JavaScript để tìm kiếm và ôn câu hỏi.</p></noscript>
